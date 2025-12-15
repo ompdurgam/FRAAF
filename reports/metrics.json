@@ -1,0 +1,438 @@
+{
+  "aapl_10K": {
+    "classification_rf": {
+      "model_type": "classification",
+      "model_name": "RandomForest",
+      "train_accuracy": 1.0,
+      "test_accuracy": 0.75,
+      "n_classes": 3
+    },
+    "classification_lr": {
+      "model_type": "classification",
+      "model_name": "LogisticRegression",
+      "train_accuracy": 0.75,
+      "test_accuracy": 0.5,
+      "n_classes": 3
+    },
+    "regression_rf": {
+      "model_type": "regression",
+      "model_name": "RandomForest",
+      "train_mae": 3.9583333333333326,
+      "test_mae": 11.299999999999997,
+      "train_rmse": 4.958578425315062,
+      "test_rmse": 12.782458683680536,
+      "train_r2": 0.905584,
+      "test_r2": 0.6098119402985076
+    },
+    "regression_gb": {
+      "model_type": "regression",
+      "model_name": "GradientBoosting",
+      "train_mae": 0.0003320174860948673,
+      "test_mae": 4.926977402207113,
+      "train_rmse": 0.0004286327314332813,
+      "test_rmse": 7.860531056391675,
+      "train_r2": 0.9999999992944921,
+      "test_r2": 0.8524466901767211
+    },
+    "forecasts": {
+      "risk_score": [
+        49.974404100647824,
+        49.974268489790376,
+        49.974267771304014,
+        49.974267767497366
+      ],
+      "net_profit_margin": [
+        26.398388418279097,
+        26.865923245534187,
+        26.442855520074772,
+        26.825685396891085
+      ],
+      "return_on_equity": [
+        146.307148955679,
+        146.6268428297038,
+        146.6086110793108,
+        146.60965081372362
+      ]
+    }
+  },
+  "aapl_10Q": {
+    "classification_rf": {
+      "model_type": "classification",
+      "model_name": "RandomForest",
+      "train_accuracy": 1.0,
+      "test_accuracy": 0.9,
+      "n_classes": 3
+    },
+    "classification_lr": {
+      "model_type": "classification",
+      "model_name": "LogisticRegression",
+      "train_accuracy": 0.717948717948718,
+      "test_accuracy": 0.6,
+      "n_classes": 3
+    },
+    "regression_rf": {
+      "model_type": "regression",
+      "model_name": "RandomForest",
+      "train_mae": 1.5358974358974364,
+      "test_mae": 3.5700000000000003,
+      "train_rmse": 2.7681105283994536,
+      "test_rmse": 5.500045454357628,
+      "train_r2": 0.9770895124827993,
+      "test_r2": 0.9222352185089974
+    },
+    "regression_gb": {
+      "model_type": "regression",
+      "model_name": "GradientBoosting",
+      "train_mae": 0.0003586923952327005,
+      "test_mae": 4.194190842155692,
+      "train_rmse": 0.00048575491737110337,
+      "test_rmse": 7.697661816170832,
+      "train_r2": 0.9999999992944921,
+      "test_r2": 0.8476760991359011
+    },
+    "forecasts": {
+      "risk_score": [
+        50.00022850385297,
+        50.000200215852416,
+        50.00020371781076,
+        50.00020328428022
+      ],
+      "net_profit_margin": [
+        27.046273952573568,
+        27.057945125701792,
+        27.05937514808535,
+        27.05955036303547
+      ],
+      "return_on_equity": [
+        88.88709634920004,
+        99.91544073719948,
+        96.83950971880263,
+        97.69742195812582
+      ]
+    }
+  },
+  "amzn_10K": {
+    "classification_rf": {
+      "model_type": "classification",
+      "model_name": "RandomForest",
+      "train_accuracy": 1.0,
+      "test_accuracy": 1.0,
+      "n_classes": 2
+    },
+    "classification_lr": {
+      "model_type": "classification",
+      "model_name": "LogisticRegression",
+      "train_accuracy": 0.5,
+      "test_accuracy": 0.6666666666666666,
+      "n_classes": 2
+    },
+    "regression_rf": {
+      "model_type": "regression",
+      "model_name": "RandomForest",
+      "train_mae": 2.3833333333333324,
+      "test_mae": 5.8500000000000005,
+      "train_rmse": 3.4915373882193115,
+      "test_rmse": 7.8758597414292915,
+      "train_r2": 0.9292145161290323,
+      "test_r2": 0.14113461538461547
+    },
+    "regression_gb": {
+      "model_type": "regression",
+      "model_name": "GradientBoosting",
+      "train_mae": 0.00028774848794732577,
+      "test_mae": 7.861548530150944,
+      "train_rmse": 0.00034857443997519667,
+      "test_rmse": 12.176839644863948,
+      "train_r2": 0.9999999992944921,
+      "test_r2": -1.0530443286624203
+    },
+    "forecasts": {
+      "risk_score": [
+        26.416975677106024,
+        26.17701615602764,
+        26.182059573249912,
+        26.181953571799486
+      ],
+      "net_profit_margin": [
+        6.799849155685475,
+        6.550564029583007,
+        6.5255795594498975,
+        6.523075504123405
+      ],
+      "return_on_equity": [
+        16.3992403102927,
+        14.33870697222763,
+        13.355659722083029,
+        12.886663720822337
+      ]
+    }
+  },
+  "amzn_10Q": {
+    "classification_rf": {
+      "model_type": "classification",
+      "model_name": "RandomForest",
+      "train_accuracy": 1.0,
+      "test_accuracy": 0.9,
+      "n_classes": 3
+    },
+    "classification_lr": {
+      "model_type": "classification",
+      "model_name": "LogisticRegression",
+      "train_accuracy": 0.825,
+      "test_accuracy": 0.8,
+      "n_classes": 3
+    },
+    "regression_rf": {
+      "model_type": "regression",
+      "model_name": "RandomForest",
+      "train_mae": 2.246249999999999,
+      "test_mae": 10.855,
+      "train_rmse": 3.05725571387151,
+      "test_rmse": 13.491877185921904,
+      "train_r2": 0.988434846492924,
+      "test_r2": 0.7563991301438608
+    },
+    "regression_gb": {
+      "model_type": "regression",
+      "model_name": "GradientBoosting",
+      "train_mae": 0.0007015529481209981,
+      "test_mae": 11.605867277354381,
+      "train_rmse": 0.0007551044131220681,
+      "test_rmse": 15.459931460988939,
+      "train_r2": 0.9999999992944921,
+      "test_r2": 0.6801479012666771
+    },
+    "forecasts": {
+      "risk_score": [
+        15.460991625221242,
+        15.482403950712518,
+        15.483398519068775,
+        15.483444715182115
+      ],
+      "net_profit_margin": [
+        11.290300182237688,
+        11.30024955652536,
+        11.301586063288093,
+        11.301765597224117
+      ],
+      "return_on_equity": [
+        12.4967976642859,
+        11.667229020648227,
+        11.419926732212058,
+        11.34620357218809
+      ]
+    }
+  },
+  "appl_10K": {},
+  "appl_10Q": {},
+  "csco_10K": {
+    "classification_rf": {
+      "model_type": "classification",
+      "model_name": "RandomForest",
+      "train_accuracy": 1.0,
+      "test_accuracy": 1.0,
+      "n_classes": 2
+    },
+    "classification_lr": {
+      "model_type": "classification",
+      "model_name": "LogisticRegression",
+      "train_accuracy": 0.9166666666666666,
+      "test_accuracy": 0.75,
+      "n_classes": 2
+    },
+    "regression_rf": {
+      "model_type": "regression",
+      "model_name": "RandomForest",
+      "train_mae": 3.0416666666666674,
+      "test_mae": 9.9125,
+      "train_rmse": 3.467167431780588,
+      "test_rmse": 11.86647062103977,
+      "train_r2": 0.9682956043956044,
+      "test_r2": 0.3562828571428571
+    },
+    "regression_gb": {
+      "model_type": "regression",
+      "model_name": "GradientBoosting",
+      "train_mae": 0.0004426899814598151,
+      "test_mae": 8.47605053867403,
+      "train_rmse": 0.0005172089354113187,
+      "test_rmse": 10.05756645551265,
+      "train_r2": 0.9999999992944921,
+      "test_r2": 0.5375787748248992
+    },
+    "forecasts": {
+      "risk_score": [
+        32.264885779512454,
+        33.600861089282375,
+        32.94829966609008,
+        33.26704538535947
+      ],
+      "net_profit_margin": [
+        18.061870551817293,
+        18.004262627301106,
+        18.039890534304803,
+        18.01785627828665
+      ],
+      "return_on_equity": [
+        23.743282252094154,
+        23.88961559547437,
+        23.900263155513475,
+        23.90103789715586
+      ]
+    }
+  },
+  "csco_10Q": {
+    "classification_rf": {
+      "model_type": "classification",
+      "model_name": "RandomForest",
+      "train_accuracy": 1.0,
+      "test_accuracy": 0.9,
+      "n_classes": 3
+    },
+    "classification_lr": {
+      "model_type": "classification",
+      "model_name": "LogisticRegression",
+      "train_accuracy": 0.7435897435897436,
+      "test_accuracy": 0.7,
+      "n_classes": 3
+    },
+    "regression_rf": {
+      "model_type": "regression",
+      "model_name": "RandomForest",
+      "train_mae": 2.038461538461538,
+      "test_mae": 7.8149999999999995,
+      "train_rmse": 2.7456725858554125,
+      "test_rmse": 10.275833299543157,
+      "train_r2": 0.9851807560581584,
+      "test_r2": 0.7778164124145187
+    },
+    "regression_gb": {
+      "model_type": "regression",
+      "model_name": "GradientBoosting",
+      "train_mae": 0.0005046840419798915,
+      "test_mae": 8.850928041570153,
+      "train_rmse": 0.0006009254589593776,
+      "test_rmse": 13.7411442157062,
+      "train_r2": 0.9999999992901448,
+      "test_r2": 0.6026953301276465
+    },
+    "forecasts": {
+      "risk_score": [
+        43.69820861943638,
+        43.912187764596595,
+        43.904922040963676,
+        43.90516875070668
+      ],
+      "net_profit_margin": [
+        19.27497837699081,
+        19.31350699653608,
+        19.338915916329622,
+        19.355672634133022
+      ],
+      "return_on_equity": [
+        10.457103532012194,
+        11.360332577188174,
+        11.547640776117918,
+        11.586484036942716
+      ]
+    }
+  },
+  "meta_10K": {
+    "regression_rf": {
+      "model_type": "regression",
+      "model_name": "RandomForest",
+      "train_mae": 0.8250000000000002,
+      "test_mae": 8.133333333333335,
+      "train_rmse": 1.23602184446716,
+      "test_rmse": 9.07955578942788,
+      "train_r2": 0.9575625,
+      "test_r2": 0.2190052631578946
+    },
+    "regression_gb": {
+      "model_type": "regression",
+      "model_name": "GradientBoosting",
+      "train_mae": 0.00012749471466224344,
+      "test_mae": 7.257337170405368,
+      "train_rmse": 0.00015936839332643664,
+      "test_rmse": 9.109430357172771,
+      "train_r2": 0.9999999992944921,
+      "test_r2": 0.213857375905655
+    },
+    "forecasts": {
+      "risk_score": [
+        3.980366550130407e-12,
+        3.980656471628861e-12,
+        3.980656492746131e-12,
+        3.980656492747669e-12
+      ],
+      "net_profit_margin": [
+        39.201341977801164,
+        38.161539103824595,
+        38.997882916313614,
+        38.32518716773037
+      ],
+      "return_on_equity": [
+        30.890247814531165,
+        30.999912655536026,
+        30.996216761921765,
+        30.99634131988841
+      ]
+    }
+  },
+  "meta_10Q": {
+    "classification_rf": {
+      "model_type": "classification",
+      "model_name": "RandomForest",
+      "train_accuracy": 1.0,
+      "test_accuracy": 1.0,
+      "n_classes": 2
+    },
+    "classification_lr": {
+      "model_type": "classification",
+      "model_name": "LogisticRegression",
+      "train_accuracy": 1.0,
+      "test_accuracy": 1.0,
+      "n_classes": 2
+    },
+    "regression_rf": {
+      "model_type": "regression",
+      "model_name": "RandomForest",
+      "train_mae": 1.209375,
+      "test_mae": 0.4555555555555561,
+      "train_rmse": 2.1760773193983716,
+      "test_rmse": 0.5612486080160918,
+      "train_r2": 0.9816812995844352,
+      "test_r2": 0.9943923076923077
+    },
+    "regression_gb": {
+      "model_type": "regression",
+      "model_name": "GradientBoosting",
+      "train_mae": 0.0002614637702991596,
+      "test_mae": 0.7782951294126079,
+      "train_rmse": 0.0004270492232380811,
+      "test_rmse": 1.2974287482729354,
+      "train_r2": 0.9999999992944921,
+      "test_r2": 0.97003318024078
+    },
+    "forecasts": {
+      "risk_score": [
+        0.5207962741415378,
+        0.7327616078742342,
+        0.8190320075203783,
+        0.8541442672660736
+      ],
+      "net_profit_margin": [
+        24.72826028172224,
+        24.77959338263477,
+        24.778268155435747,
+        24.77830236780745
+      ],
+      "return_on_equity": [
+        15.632705373576329,
+        16.195224795640616,
+        16.111701970088774,
+        16.124103430579797
+      ]
+    }
+  }
+}

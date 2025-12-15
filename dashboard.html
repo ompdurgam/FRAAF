@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Company Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.3.2/papaparse.min.js"></script>
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+    <style>
+      :root { color-scheme: light; }
+      body { background-color: #ffffff; color: #0f172a; }
+      .card { background-color: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 1rem; }
+      .pill { background-color: #dcfce7; color: #065f46; border: 1px solid #86efac; padding: 0.25rem 0.5rem; border-radius: 9999px; font-weight: 600; }
+      /* Indeterminate progress bar */
+      @keyframes shimmer {
+        0% { background-position: 0 0; }
+        100% { background-position: 200% 0; }
+      }
+      .progress-line {
+        height: 4px;
+        background-image: linear-gradient(90deg, #38bdf8 0%, #22c55e 50%, #38bdf8 100%);
+        background-size: 200% 100%;
+        animation: shimmer 1.2s linear infinite;
+        border-radius: 9999px;
+      }
+
+      /* --- Soft entrance and hover animations --- */
+      @keyframes fadeUp {
+        0% { opacity: 0; transform: translateY(12px) scale(0.98); }
+        100% { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      .animate-fade-up { animation: fadeUp 0.6s ease-out both; }
+      .hover-lift { transition: transform 200ms ease, box-shadow 200ms ease; }
+      .hover-lift:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(2, 6, 23, 0.08); }
+      .btn-anim { transition: transform 180ms ease, box-shadow 180ms ease; }
+      .btn-anim:hover { transform: translateY(-1px); box-shadow: 0 8px 16px rgba(2, 6, 23, 0.08); }
+      .section-title { position: relative; }
+      .section-title::after { content: ""; position: absolute; left: 0; bottom: -6px; width: 72px; height: 3px; background: linear-gradient(90deg,#38bdf8,#22c55e); border-radius: 9999px; opacity: 0.7; }
+      .fade-in { opacity: 0; transform: translateY(8px); transition: opacity 300ms ease, transform 300ms ease; }
+      .fade-in.show { opacity: 1; transform: translateY(0); }
+    </style>
+  </head>
+  <body class="min-h-screen">
+    <header class="px-6 py-4 border-b border-slate-200 bg-white">
+      <div class="max-w-7xl mx-auto flex items-center justify-between">
+        <h1 class="text-2xl font-semibold flex items-center gap-2">
+          📈 <span>Company Dashboard</span>
+        </h1>
+        <div class="flex items-center gap-4">
+          <div id="companies-pill" class="pill hidden">— companies</div>
+          <label for="company" class="text-sm text-slate-600">Choose company</label>
+          <select id="company" class="card text-slate-800"></select>
+          <div id="company-count" class="text-xs text-slate-500 mt-2">Available companies: 0</div>
+          <button id="add-company-btn" class="px-3 py-2 rounded-md text-sm font-medium bg-emerald-500 text-white hover:bg-emerald-600">Add company</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Add Company panel -->
+    <section id="add-company-panel" class="hidden">
+      <div class="max-w-7xl mx-auto px-6 pt-4">
+        <div class="card">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xl font-semibold">Add New Company</h2>
+            <button id="close-add-panel" class="text-slate-600 hover:text-slate-900">✕</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+            <div>
+              <label class="block text-sm text-slate-600 mb-1">Company name</label>
+              <input id="new-company-name" type="text" class="card w-full text-slate-800" placeholder="e.g., Amazon" />
+            </div>
+            
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+            <div>
+              <label class="block text-sm text-slate-600 mb-1">Company symbol</label>
+              <div class="flex items-center gap-3">
+                <input id="new-company-symbol" type="text" class="card w-40 text-slate-800 uppercase" placeholder="e.g., NVDA" />
+                <button id="fetch-company" class="px-4 py-2 rounded-md bg-sky-500 text-white hover:bg-sky-600">Fetch & Add</button>
+              </div>
+            </div>
+          </div>
+          <div id="add-company-msg" class="mt-3 text-sm text-slate-600"></div>
+          <!-- Loading indicator shown during server-side extraction -->
+          <div id="add-company-loading" class="hidden mt-3 flex items-center gap-2 text-slate-700">
+            <svg class="animate-spin h-5 w-5 text-sky-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+            </svg>
+            <span>Please wait… extracting data on server</span>
+          </div>
+          <div id="add-company-progress" class="hidden progress-line mt-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <main class="max-w-7xl mx-auto px-6 py-6">
+      <section class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6 fade-in" data-animate>
+        <div class="card hover-lift hidden"><div class="text-slate-500 text-sm">Companies</div><div id="kpi-companies" class="text-2xl font-bold">—</div></div>
+        <div class="card hover-lift hidden"><div class="text-slate-500 text-sm">Rows</div><div id="kpi-rows" class="text-2xl font-bold">—</div></div>
+        <div class="card hover-lift hidden"><div class="text-slate-500 text-sm">Date start</div><div id="kpi-start" class="text-2xl font-bold">—</div></div>
+        <div class="card hover-lift hidden"><div class="text-slate-500 text-sm">Date end</div><div id="kpi-end" class="text-2xl font-bold">—</div></div>
+        <div class="card hover-lift hidden"><div class="text-slate-500 text-sm">Average (selected)</div><div id="kpi-avg" class="text-2xl font-bold">—</div></div>
+      </section>
+
+      <section class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6 fade-in" data-animate>
+        <div class="card hover-lift"><div class="text-slate-500 text-sm">Revenue (latest)</div><div id="kpi-revenue" class="text-2xl font-bold">—</div></div>
+        <div class="card hover-lift"><div class="text-slate-500 text-sm">Expenses (latest)</div><div id="kpi-expenses" class="text-2xl font-bold">—</div></div>
+        <div class="card hover-lift"><div class="text-slate-500 text-sm">Gross Profit (latest)</div><div id="kpi-gross" class="text-2xl font-bold">—</div></div>
+        <div class="card hover-lift"><div class="text-slate-500 text-sm">Operating Income (latest)</div><div id="kpi-operating" class="text-2xl font-bold">—</div></div>
+        <div class="card hover-lift"><div class="text-slate-500 text-sm">Net Income (latest)</div><div id="kpi-net" class="text-2xl font-bold">—</div></div>
+      </section>
+
+      <section class="card mb-6 fade-in" data-animate>
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl font-semibold section-title">Trend</h2>
+          <div class="flex items-center gap-3">
+            <label class="text-sm text-slate-600">Value column</label>
+            <select id="value-col" class="card text-slate-800 btn-anim"></select>
+            <label class="text-sm text-slate-600">Date range</label>
+            <input id="start-date" type="date" class="card text-slate-800" />
+            <span class="text-slate-500">to</span>
+            <input id="end-date" type="date" class="card text-slate-800" />
+            <button id="apply-date" class="px-3 py-2 rounded-md bg-sky-500 text-white hover:bg-sky-600 text-sm btn-anim">Apply</button>
+            <button id="clear-date" class="px-3 py-2 rounded-md bg-slate-200 text-slate-800 hover:bg-slate-300 text-sm btn-anim">Clear</button>
+            <label class="flex items-center gap-2 text-sm">
+              <input id="smooth" type="checkbox" checked />
+              <span>Show 20-period rolling avg</span>
+            </label>
+          </div>
+        </div>
+        <div id="chart-line" class="w-full h-[420px] fade-in" data-animate></div>
+      </section>
+
+      <!-- Financial Ratios Analysis -->
+      <section class="card mt-6 fade-in" data-animate>
+        <div class="flex flex-wrap items-center justify-between mb-4 gap-3">
+          <h2 class="text-xl font-semibold section-title">Financial Ratios Analysis</h2>
+          <div class="flex flex-wrap gap-2" id="ratios-selector">
+            <button data-view="profitability" class="px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white btn-anim">Profitability</button>
+            <button data-view="liquidity" class="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 btn-anim">Liquidity</button>
+            <button data-view="leverage" class="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 btn-anim">Leverage</button>
+            <button data-view="returns" class="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 btn-anim">Returns</button>
+            <button data-view="growth" class="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 btn-anim">Growth</button>
+            <button data-view="risk" class="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 btn-anim">Risk</button>
+            <button data-view="working" class="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 btn-anim">Working Capital</button>
+            <button data-view="forecast" class="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 btn-anim">Forecast</button>
+          </div>
+        </div>
+
+        <!-- Ratios KPI summary -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+          <div class="card"><div class="text-slate-500 text-sm">Gross Margin</div><div id="ratio-kpi-gross" class="text-2xl font-bold">—</div></div>
+          <div class="card"><div class="text-slate-500 text-sm">Net Margin</div><div id="ratio-kpi-net" class="text-2xl font-bold">—</div></div>
+          <div class="card"><div class="text-slate-500 text-sm">ROE</div><div id="ratio-kpi-roe" class="text-2xl font-bold">—</div></div>
+          <div class="card"><div class="text-slate-500 text-sm">Current Ratio</div><div id="ratio-kpi-current" class="text-2xl font-bold">—</div></div>
+        </div>
+
+        <!-- Forecast controls -->
+        <div id="forecast-controls" class="hidden mb-3 flex items-center gap-3">
+          <label class="text-sm font-medium text-slate-700">Forecast Years:</label>
+          <select id="forecast-years" class="px-3 py-1 border border-slate-300 rounded-lg text-sm">
+            <option value="1">1 Year</option>
+            <option value="2" selected>2 Years</option>
+            <option value="3">3 Years</option>
+            <option value="5">5 Years</option>
+          </select>
+          <!-- Annual mode removed: always use annual-only (10-K) data for forecasting -->
+        </div>
+
+        <!-- Ratios Chart -->
+        <div id="chart-ratios" class="w-full h-[380px] fade-in" data-animate></div>
+        <div id="ratios-msg" class="mt-2 text-sm text-slate-600"></div>
+      </section>
+
+      <!-- Model Forecasts: ARIMA / SARIMA / Prophet -->
+      <section class="card mt-6 fade-in" data-animate>
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-xl font-semibold section-title">Model Forecasts (ARIMA · SARIMA · Prophet)</h2>
+          <div class="flex items-center gap-3">
+            <label class="text-sm text-slate-600">Metric</label>
+            <select id="forecast-metric" class="card text-slate-800 btn-anim"></select>
+            <button id="refresh-forecasts" class="px-3 py-2 rounded-md bg-sky-500 text-white hover:bg-sky-600 text-sm btn-anim">Refresh</button>
+          </div>
+        </div>
+        <div id="forecast-msg" class="text-sm text-slate-600 mb-3"></div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="card">
+            <div class="flex items-center justify-between mb-2">
+              <div class="font-semibold">ARIMA</div>
+              <div id="mape-arima" class="pill bg-sky-100 text-sky-800 border-sky-300">MAPE —</div>
+            </div>
+            <img id="img-arima" alt="ARIMA Forecast" class="rounded-md border border-slate-200 w-full" />
+            <div id="arima-notice" class="text-sm text-slate-500 mt-2 hidden">Plot not available for selected metric/company.</div>
+          </div>
+          <div class="card">
+            <div class="flex items-center justify-between mb-2">
+              <div class="font-semibold">SARIMA</div>
+              <div id="mape-sarima" class="pill bg-emerald-100 text-emerald-800 border-emerald-300">MAPE —</div>
+            </div>
+            <img id="img-sarima" alt="SARIMA Forecast" class="rounded-md border border-slate-200 w-full" />
+            <div id="sarima-notice" class="text-sm text-slate-500 mt-2 hidden">Plot not available for selected metric/company.</div>
+          </div>
+          <div class="card">
+            <div class="flex items-center justify-between mb-2">
+              <div class="font-semibold">Prophet</div>
+              <div id="mape-prophet" class="pill bg-violet-100 text-violet-800 border-violet-300">MAPE —</div>
+            </div>
+            <img id="img-prophet" alt="Prophet Forecast" class="rounded-md border border-slate-200 w-full" />
+            <div id="prophet-notice" class="text-sm text-slate-500 mt-2 hidden">Plot not available for selected metric/company.</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      let files = {}; // { DisplayName: path }
+      const prettyMap = { aapl: 'Apple', googl: 'Google', amzn: 'Amazon', nvda: 'Nvidia', tsla: 'Tesla' };
+      async function fileExists(path) {
+        try {
+          const url = new URL(path, window.location.origin + '/');
+          const res = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+          if (res.ok) return true;
+        } catch (e) {}
+        try {
+          const url = new URL(path, window.location.origin + '/');
+          const res = await fetch(url, { method: 'GET', cache: 'no-store' });
+          return res.ok;
+        } catch (e) {
+          return false;
+        }
+      }
+      async function apiFetch(path) {
+        const bases = ['http://127.0.0.1:5001','http://localhost:5001'];
+        for (const b of bases) {
+          try {
+            const res = await fetch(b + path);
+            if (res.ok) return res;
+          } catch (e) {}
+        }
+        throw new Error('API unavailable');
+      }
+      async function loadCompaniesFromAPI() {
+        try {
+          const res = await apiFetch('/companies');
+          if (!res.ok) throw new Error('companies API not available');
+          const json = await res.json();
+          if (!json || json.status !== 'ok' || !Array.isArray(json.data)) throw new Error('bad companies payload');
+          files = {};
+          for (const item of json.data) {
+            const display = item.display || `${(prettyMap[item.symbol] || (item.symbol||'').toUpperCase())} (${(item.symbol||'').toUpperCase()}) - ${item.dtype || '10K'}`;
+            files[display] = item.path;
+          }
+        } catch (e) {
+          // Fallback: scan common extracted files
+          files = {};
+          const base = 'Data Files/Raw Data/Extracted Data/';
+          const candidates = ['10K','10Q'];
+          for (const symbol of ['aapl','googl','amzn','nvda','tsla','msft','meta','csco','nflx']) {
+            for (const dt of candidates) {
+              const p = `${base}extracted_data_${dt}_${symbol}.csv`;
+              try { if (await fileExists(p)) { const name = `${(prettyMap[symbol]||symbol.toUpperCase())} (${symbol.toUpperCase()}) - ${dt}`; files[name] = p; } } catch (e) {}
+            }
+          }
+        }
+        const sel = document.getElementById('company');
+        sel.innerHTML = '';
+        for (const name of Object.keys(files)) {
+          const opt = document.createElement('option');
+          opt.textContent = name; opt.value = name;
+          sel.appendChild(opt);
+        }
+        const countEl = document.getElementById('company-count');
+        if (countEl) countEl.textContent = `Available sources: ${Object.keys(files).length}`;
+      }
+      const customData = {}; // { CompanyName: rows[] }
+
+      let currentData = [];
+      let dateCol = null;
+      const filterState = { startDate: null, endDate: null };
+
+      function parseNumber(v) {
+        const n = Number(v);
+        return Number.isFinite(n) ? n : null;
+      }
+
+      function detectDateCol(columns) {
+        for (const c of ['filing_date','report_period','Date','date','DATE']) {
+          if (columns.includes(c)) return c;
+        }
+        // case-insensitive fallback
+        const lower = columns.map(c => c.toLowerCase());
+        for (const c of ['filing_date','report_period']) {
+          const idx = lower.indexOf(c);
+          if (idx !== -1) return columns[idx];
+        }
+        return null;
+      }
+
+      function numericColumns(rows) {
+        if (!rows.length) return [];
+        const cols = Object.keys(rows[0]);
+        const nums = [];
+        for (const c of cols) {
+          let countNum = 0;
+          for (let i = 0; i < Math.min(rows.length, 200); i++) {
+            const v = parseNumber(rows[i][c]);
+            if (v !== null) countNum++;
+          }
+          if (countNum > 10) nums.push(c);
+        }
+        return nums;
+      }
+
+      function defaultValueCol(cols) {
+        // Prefer financial statement totals if present
+        for (const c of ['revenues','gross_profit','operating_income','net_income']) {
+          if (cols.includes(c)) return c;
+        }
+        // Otherwise common price columns
+        for (const c of ['Close','Adj Close','Price','Value']) {
+          if (cols.includes(c)) return c;
+        }
+        return cols[0] || null;
+      }
+
+      function formatDate(d) {
+        const dt = new Date(d);
+        if (isNaN(dt)) return '—';
+        return dt.toISOString().slice(0,10);
+      }
+
+      function getWorkingData() {
+        let rows = currentData.slice();
+        if (!rows.length) return rows;
+        if (dateCol) {
+          rows = rows.filter(r => {
+            const d = new Date(r[dateCol]);
+            if (isNaN(d)) return false;
+            if (filterState.startDate && d < filterState.startDate) return false;
+            if (filterState.endDate && d > filterState.endDate) return false;
+            return true;
+          });
+          rows.sort((a,b) => new Date(a[dateCol]) - new Date(b[dateCol]));
+        }
+        return rows;
+      }
+
+      async function loadCSV(url) {
+        return new Promise((resolve, reject) => {
+          const absolute = new URL(url, window.location.origin + '/').href;
+          Papa.parse(absolute, {
+            download: true,
+            header: true,
+            dynamicTyping: false,
+            skipEmptyLines: true,
+            complete: (results) => resolve(results.data),
+            error: reject,
+          });
+        });
+      }
+
+      async function loadCSVFile(file) {
+        return new Promise((resolve, reject) => {
+          Papa.parse(file, {
+            header: true,
+            dynamicTyping: false,
+            skipEmptyLines: true,
+            complete: (results) => resolve(results.data),
+            error: reject,
+          });
+        });
+      }
+
+      function downloadCSV(filename, rows) {
+        try {
+          const csv = Papa.unparse(rows || []);
+          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        } catch (e) {
+          console.error('Download failed', e);
+        }
+      }
+
+      async function tryLoadSymbolExtracted(symbolLower) {
+        const extractedK = `Data Files/Raw Data/Extracted Data/extracted_data_10K_${symbolLower}.csv`;
+        const extractedQ = `Data Files/Raw Data/Extracted Data/extracted_data_10Q_${symbolLower}.csv`;
+        let rowsK = [], rowsQ = [];
+        try { rowsK = await loadCSV(extractedK); } catch (e) {}
+        try { rowsQ = await loadCSV(extractedQ); } catch (e) {}
+        return {
+          K: { rows: rowsK || [], source: extractedK },
+          Q: { rows: rowsQ || [], source: extractedQ }
+        };
+      }
+
+      async function triggerExtractionAPI(symbolUpper) {
+        const res = await apiFetch(`/extract?symbol=${encodeURIComponent(symbolUpper)}`);
+        if (!res.ok) {
+          const txt = await res.text().catch(()=>"");
+          throw new Error(`API ${res.status}: ${txt}`);
+        }
+        const json = await res.json();
+        if (!json || json.status !== 'ok') {
+          throw new Error(json && json.error ? json.error : 'Extraction failed');
+        }
+        return json.data;
+      }
+
+      function findExact(columns, name) {
+        if (columns.includes(name)) return name;
+        const lower = columns.map(c => c.toLowerCase());
+        const idx = lower.indexOf(name.toLowerCase());
+        return idx !== -1 ? columns[idx] : null;
+      }
+
+      function latestNumeric(rows, col) {
+        if (!col) return null;
+        for (let i = rows.length - 1; i >= 0; i--) {
+          const v = parseNumber(rows[i][col]);
+          if (v !== null) return v;
+        }
+        return null;
+      }
+
+      function formatCompact(n) {
+        if (n === null || n === undefined) return '—';
+        const abs = Math.abs(n);
+        const sign = n < 0 ? '-' : '';
+        if (abs >= 1_000_000_000) return sign + (abs / 1_000_000_000).toFixed(2) + 'B';
+        if (abs >= 1_000_000) return sign + (abs / 1_000_000).toFixed(2) + 'M';
+        if (abs >= 1_000) return sign + (abs / 1_000).toFixed(2) + 'K';
+        return sign + abs.toFixed(2);
+      }
+
+      async function refresh() {
+        const company = document.getElementById('company').value;
+        const url = files[company];
+        try {
+          if (customData[company]) {
+            currentData = customData[company];
+          } else {
+            currentData = await loadCSV(url);
+          }
+        } catch (e) {
+          console.error(e);
+          currentData = [];
+        }
+
+        // Load ratios for selected company
+        await loadRatiosForCompany(company);
+
+        const cols = currentData.length ? Object.keys(currentData[0]) : [];
+        dateCol = detectDateCol(cols);
+        const numCols = numericColumns(currentData);
+        const valueCol = defaultValueCol(numCols);
+
+        const valueColSel = document.getElementById('value-col');
+        valueColSel.innerHTML = '';
+        for (const c of numCols) {
+          const opt = document.createElement('option');
+          opt.textContent = c;
+          opt.value = c;
+          valueColSel.appendChild(opt);
+        }
+        if (valueCol) valueColSel.value = valueCol;
+
+        updateKPIs(valueCol);
+        drawCharts(valueCol);
+
+        // Update ratios KPIs and chart
+        updateRatiosKPIs();
+        drawRatiosChart();
+
+        // Initialize forecast metric options if empty
+        initForecastMetricOptions();
+        // Update model forecasts for selected company and metric
+        updateModelForecasts();
+      }
+
+      function updateKPIs(valueCol) {
+        const companiesCount = Object.keys(files).length + Object.keys(customData).length;
+        document.getElementById('companies-pill').textContent = `${companiesCount} companies`;
+        animateCounter(document.getElementById('kpi-companies'), companiesCount, (v)=>Math.round(v).toLocaleString());
+        const working = getWorkingData();
+        animateCounter(document.getElementById('kpi-rows'), working.length, (v)=>Math.round(v).toLocaleString());
+        if (dateCol) {
+          const dates = working.map(r => new Date(r[dateCol])).filter(d => !isNaN(d));
+          const min = new Date(Math.min(...dates));
+          const max = new Date(Math.max(...dates));
+          document.getElementById('kpi-start').textContent = dates.length ? formatDate(min) : '—';
+          document.getElementById('kpi-end').textContent = dates.length ? formatDate(max) : '—';
+        } else {
+          document.getElementById('kpi-start').textContent = 'N/A';
+          document.getElementById('kpi-end').textContent = 'N/A';
+        }
+
+        if (valueCol) {
+          const nums = getWorkingData().map(r => parseNumber(r[valueCol])).filter(v => v !== null);
+          const avg = nums.length ? nums.reduce((a,b)=>a+b,0) / nums.length : null;
+          if (avg !== null) animateCounter(document.getElementById('kpi-avg'), avg, (v)=>Number(v).toFixed(2)); else document.getElementById('kpi-avg').textContent = '—';
+        } else {
+          document.getElementById('kpi-avg').textContent = 'N/A';
+        }
+
+        // Financial metrics
+        const cols = working.length ? Object.keys(working[0]) : [];
+        const revenueCol = findExact(cols, 'revenues');
+        const costOfRevenueCol = findExact(cols, 'cost_of_revenue');
+        const grossCol = findExact(cols, 'gross_profit');
+        const opIncomeCol = findExact(cols, 'operating_income');
+        const netIncomeCol = findExact(cols, 'net_income');
+
+        const revenue = latestNumeric(working, revenueCol);
+        const expenses = latestNumeric(working, costOfRevenueCol); // use exact 'cost_of_revenue' as expenses
+        let gross = latestNumeric(working, grossCol);
+        let operating = latestNumeric(working, opIncomeCol);
+        const net = latestNumeric(working, netIncomeCol);
+
+        // Derive gross if missing from revenues and cost_of_revenue
+        if (gross === null && revenue !== null && expenses !== null) {
+          gross = revenue - expenses;
+        }
+
+        animateCounter(document.getElementById('kpi-revenue'), revenue ?? 0, formatCompact);
+        animateCounter(document.getElementById('kpi-expenses'), expenses ?? 0, formatCompact);
+        animateCounter(document.getElementById('kpi-gross'), gross ?? 0, formatCompact);
+        animateCounter(document.getElementById('kpi-operating'), operating ?? 0, formatCompact);
+        animateCounter(document.getElementById('kpi-net'), net ?? 0, formatCompact);
+      }
+
+      function drawCharts(valueCol) {
+        const smoothOn = document.getElementById('smooth').checked;
+        const working = getWorkingData();
+        const nums = working.map(r => parseNumber(r[valueCol]));
+        const idx = working.map((_,i)=>i+1);
+        const x = dateCol ? working.map(r => r[dateCol]) : idx;
+
+        // Rolling average
+        const window = 20;
+        const roll = [];
+        let sum = 0, count = 0;
+        for (let i = 0; i < nums.length; i++) {
+          const v = nums[i];
+          if (v !== null) { sum += v; count++; }
+          if (i >= window) {
+            const old = nums[i - window];
+            if (old !== null) { sum -= old; count--; }
+          }
+          roll.push(count ? sum / count : null);
+        }
+
+        const series = [
+          { x, y: nums, type: 'scatter', mode: 'lines', name: valueCol, line: { width: 2, color: '#4ade80' } },
+        ];
+        if (smoothOn) {
+          series.push({ x, y: roll, type: 'scatter', mode: 'lines', name: 'Rolling avg', line: { width: 2, color: '#93c5fd' } });
+        }
+
+        Plotly.newPlot('chart-line', series, {
+          paper_bgcolor: '#ffffff', plot_bgcolor: '#ffffff',
+          margin: { l: 40, r: 20, t: 40, b: 40 },
+          xaxis: { title: dateCol ? 'Date' : 'Index', gridcolor: '#e5e7eb' },
+          yaxis: { title: valueCol, gridcolor: '#e5e7eb' },
+          legend: { orientation: 'h' },
+        }, { responsive: true });
+      }
+
+      document.getElementById('company').addEventListener('change', refresh);
+      document.getElementById('value-col').addEventListener('change', (e) => { drawCharts(e.target.value); updateKPIs(e.target.value); });
+      document.getElementById('smooth').addEventListener('change', () => { const val = document.getElementById('value-col').value; drawCharts(val); });
+
+      // === Ratios logic ===
+      let currentRatios = [];
+      let ratiosDateCol = null;
+      let selectedRatiosView = 'profitability';
+      let forecastYearsSel = 2;
+      let forecastAnnualMode = 'prefer'; // 'prefer' or 'annual'
+
+      async function loadRatiosForCompany(company) {
+        const src = files[company] || '';
+        // Extract symbol & dtype from path like '.../extracted_data_10K_msft.csv'
+        let symbol = null, dtype = null;
+        try {
+          const m = String(src).match(/extracted_data_(10[KQ])_([A-Za-z0-9]+)\.csv$/i);
+          if (m) { dtype = m[1].toUpperCase(); symbol = (m[2]||'').toLowerCase(); }
+        } catch (e) { symbol = null; }
+        if (!symbol || !dtype) { currentRatios = []; ratiosDateCol = null; return; }
+        const ratiosPath = `Data Files/Financial Ratios/${symbol}_${dtype}_ratios.csv`;
+        try {
+          const rows = await loadCSV(ratiosPath);
+          currentRatios = Array.isArray(rows) ? rows : [];
+        } catch (e) {
+          currentRatios = [];
+        }
+        const cols = currentRatios.length ? Object.keys(currentRatios[0]) : [];
+        ratiosDateCol = detectDateCol(cols);
+        const msgEl = document.getElementById('ratios-msg');
+        if (msgEl) msgEl.textContent = currentRatios.length ? `Loaded ratios: ${symbol}_${dtype}_ratios.csv` : `No ratios file found for ${symbol} ${dtype}.`;
+      }
+
+      function fmtPct(n) { return (n === null || n === undefined) ? '—' : `${Number(n).toFixed(2)}%`; }
+      function fmtRat(n) { return (n === null || n === undefined) ? '—' : Number(n).toFixed(2); }
+
+      function updateRatiosKPIs() {
+        if (!currentRatios.length) {
+          document.getElementById('ratio-kpi-gross').textContent = '—';
+          document.getElementById('ratio-kpi-net').textContent = '—';
+          document.getElementById('ratio-kpi-roe').textContent = '—';
+          document.getElementById('ratio-kpi-current').textContent = '—';
+          return;
+        }
+        const last = currentRatios[currentRatios.length - 1];
+        const gm = parseNumber(last['gross_profit_margin']);
+        const nm = parseNumber(last['net_profit_margin']);
+        const roe = parseNumber(last['return_on_equity']);
+        const cr = parseNumber(last['current_ratio']);
+        animateCounter(document.getElementById('ratio-kpi-gross'), gm ?? 0, (v)=>fmtPct(v));
+        animateCounter(document.getElementById('ratio-kpi-net'), nm ?? 0, (v)=>fmtPct(v));
+        animateCounter(document.getElementById('ratio-kpi-roe'), roe ?? 0, (v)=>fmtPct(v));
+        animateCounter(document.getElementById('ratio-kpi-current'), cr ?? 0, (v)=>fmtRat(v));
+      }
+
+      function drawRatiosChart() {
+        const rows = currentRatios.slice();
+        if (!rows.length) {
+          Plotly.purge('chart-ratios');
+          return;
+        }
+        const x = ratiosDateCol ? rows.map(r => r[ratiosDateCol]) : rows.map((_,i)=>i+1);
+        let series = [];
+        let layout = {
+          paper_bgcolor: '#ffffff', plot_bgcolor: '#ffffff',
+          margin: { l: 40, r: 20, t: 40, b: 40 },
+          xaxis: { title: ratiosDateCol ? 'Date' : 'Index', gridcolor: '#e5e7eb' },
+          yaxis: { title: '', gridcolor: '#e5e7eb' },
+          legend: { orientation: 'h' },
+        };
+        if (selectedRatiosView === 'profitability') {
+          const gm = rows.map(r => parseNumber(r['gross_profit_margin']));
+          const om = rows.map(r => parseNumber(r['operating_profit_margin']));
+          const nm = rows.map(r => parseNumber(r['net_profit_margin']));
+          series = [
+            { x, y: gm, type: 'scatter', mode: 'lines', name: 'Gross Margin', line: { width: 2, color: '#10b981' } },
+            { x, y: om, type: 'scatter', mode: 'lines', name: 'Operating Margin', line: { width: 2, color: '#3b82f6' } },
+            { x, y: nm, type: 'scatter', mode: 'lines', name: 'Net Margin', line: { width: 2, color: '#8b5cf6' } },
+          ];
+          layout.yaxis.title = 'Margin (%)';
+        } else if (selectedRatiosView === 'liquidity') {
+          const cr = rows.map(r => parseNumber(r['current_ratio']));
+          const qr = rows.map(r => parseNumber(r['quick_ratio']));
+          const cashr = rows.map(r => parseNumber(r['cash_ratio']));
+          series = [
+            { x, y: cr, type: 'scatter', mode: 'lines', name: 'Current Ratio', line: { width: 2, color: '#10b981' } },
+            { x, y: qr, type: 'scatter', mode: 'lines', name: 'Quick Ratio', line: { width: 2, color: '#3b82f6' } },
+            { x, y: cashr, type: 'scatter', mode: 'lines', name: 'Cash Ratio', line: { width: 2, color: '#f59e0b' } },
+          ];
+          layout.yaxis.title = 'Ratio';
+        } else if (selectedRatiosView === 'leverage') {
+          const dte = rows.map(r => parseNumber(r['debt_to_equity']));
+          const dta = rows.map(r => parseNumber(r['debt_to_assets']));
+          const eqr = rows.map(r => parseNumber(r['equity_ratio']));
+          series = [
+            { x, y: dte, type: 'scatter', mode: 'lines', name: 'Debt-to-Equity', line: { width: 2, color: '#ef4444' } },
+            { x, y: dta, type: 'scatter', mode: 'lines', name: 'Debt-to-Assets', line: { width: 2, color: '#f59e0b' } },
+            { x, y: eqr, type: 'scatter', mode: 'lines', name: 'Equity Ratio', line: { width: 2, color: '#10b981' } },
+          ];
+          layout.yaxis.title = 'Ratio';
+        } else if (selectedRatiosView === 'returns') {
+          const roe = rows.map(r => parseNumber(r['return_on_equity']));
+          const roa = rows.map(r => parseNumber(r['return_on_assets']));
+          series = [
+            { x, y: roe, type: 'bar', name: 'ROE', marker: { color: '#8b5cf6' } },
+            { x, y: roa, type: 'bar', name: 'ROA', marker: { color: '#3b82f6' } },
+          ];
+          layout.yaxis.title = 'Return (%)';
+        } else if (selectedRatiosView === 'growth') {
+          // Use ratios columns if present, else compute from core metrics
+          const colsR = rows.length ? Object.keys(rows[0]) : [];
+          const revGCol = findExact(colsR, 'revenue_growth');
+          const gpGCol = findExact(colsR, 'gross_profit_growth');
+          const niGCol = findExact(colsR, 'net_income_growth');
+          let revG = rows.map(r => parseNumber(r[revGCol]));
+          let gpG = rows.map(r => parseNumber(r[gpGCol]));
+          let niG = rows.map(r => parseNumber(r[niGCol]));
+          const needFallback = (!revGCol && !gpGCol && !niGCol);
+          if (needFallback) {
+            const working = getWorkingData();
+            const cols = working.length ? Object.keys(working[0]) : [];
+            const revenueCol = findExact(cols, 'revenues');
+            const grossCol = findExact(cols, 'gross_profit');
+            const netCol = findExact(cols, 'net_income');
+            const revs = working.map(r => parseNumber(r[revenueCol]));
+            const gps = working.map(r => parseNumber(r[grossCol]));
+            const nis = working.map(r => parseNumber(r[netCol]));
+            function yoy(arr){ const out=[null]; for(let i=1;i<arr.length;i++){ const p=arr[i-1]; const c=arr[i]; out.push((p&&p!==0&&c!==null)?(c/p-1):null);} return out; }
+            revG = yoy(revs); gpG = yoy(gps); niG = yoy(nis);
+          }
+          series = [
+            { x, y: revG, type: 'scatter', mode: 'lines', name: 'Revenue YoY', line: { width: 2, color: '#2563eb' } },
+            { x, y: gpG, type: 'scatter', mode: 'lines', name: 'Gross Profit YoY', line: { width: 2, color: '#10b981' } },
+            { x, y: niG, type: 'scatter', mode: 'lines', name: 'Net Income YoY', line: { width: 2, color: '#f59e0b' } },
+          ];
+          layout.yaxis.title = 'Growth YoY (%)';
+          layout.hovermode = 'x unified';
+        } else if (selectedRatiosView === 'risk') {
+          const colsR = rows.length ? Object.keys(rows[0]) : [];
+          const zCol = findExact(colsR, 'altman_z_score') || findExact(colsR, 'altman_z_score_approx') || findExact(colsR, 'altman_z');
+          const zmCol = findExact(colsR, 'zmijewski_score');
+          const z = rows.map(r => parseNumber(r[zCol]));
+          const zm = rows.map(r => parseNumber(r[zmCol]));
+          series = [
+            { x, y: z, type: 'scatter', mode: 'lines', name: 'Altman Z', line: { width: 2, color: '#ef4444' } },
+            { x, y: zm, type: 'scatter', mode: 'lines', name: 'Zmijewski', line: { width: 2, color: '#8b5cf6' } },
+          ];
+          layout.yaxis.title = 'Score';
+          layout.shapes = [
+            { type: 'line', x0: x[0], x1: x[x.length-1], y0: 1.8, y1: 1.8, line: { color: '#64748b', width: 1, dash: 'dot' } },
+            { type: 'line', x0: x[0], x1: x[x.length-1], y0: 3.0, y1: 3.0, line: { color: '#94a3b8', width: 1, dash: 'dot' } },
+          ];
+        } else if (selectedRatiosView === 'working') {
+          const wcr = rows.map(r => parseNumber(r['working_capital_ratio']));
+          const qr = rows.map(r => parseNumber(r['quick_ratio']));
+          const cashr = rows.map(r => parseNumber(r['cash_ratio']));
+          series = [
+            { x, y: wcr, type: 'bar', name: 'Working Capital', marker: { color: '#22c55e' } },
+            { x, y: qr, type: 'bar', name: 'Quick', marker: { color: '#3b82f6' } },
+            { x, y: cashr, type: 'bar', name: 'Cash', marker: { color: '#f59e0b' } },
+          ];
+          layout.yaxis.title = 'Ratio';
+        } else if (selectedRatiosView === 'forecast') {
+          // Animated Forecast: split Actual vs Forecast, boundary marker, YoY hover
+          const working = getWorkingData();
+          const cols = working.length ? Object.keys(working[0]) : [];
+          const revenueCol = findExact(cols, 'revenues');
+          const dateKey = dateCol;
+          // Prefer annual 10-K; fallback to sum of quarters per year
+          const typeCol = findExact(cols, 'form') || findExact(cols, 'filing_type') || findExact(cols, 'report_type') || findExact(cols, 'document_type') || findExact(cols, 'type');
+          if (!revenueCol || working.length < 2 || !dateKey) {
+            series = [];
+          } else {
+            // Build annual aggregates
+            const annualMap = new Map(); // year -> {sum,count,annual,annualVal}
+            for (const r of working) {
+              const v = parseNumber(r[revenueCol]);
+              if (v === null) continue;
+              const y = String(r[dateKey]).slice(0,4);
+              if (!y || Number.isNaN(Number(y))) continue;
+              const rec = annualMap.get(y) || { sum: 0, count: 0, annual: false, annualVal: null };
+              rec.sum += v; rec.count += 1;
+              const t = typeCol ? String(r[typeCol]).toUpperCase() : '';
+              if (t.includes('10-K') || t.includes('ANNUAL')) { rec.annual = true; rec.annualVal = v; }
+              annualMap.set(y, rec);
+            }
+            const yearsAll = Array.from(annualMap.keys()).sort((a,b)=>Number(a)-Number(b));
+            const yearsAnnual = yearsAll.filter(y => (annualMap.get(y) || {}).annual);
+            const years = yearsAnnual;
+            const revs = yearsAnnual.map(y => (annualMap.get(y) || {}).annualVal).filter(v => v !== null);
+
+            if (!years || years.length < 2) {
+              series = [];
+              document.getElementById('ratios-msg').textContent = 'Not enough annual data to forecast.';
+              Plotly.purge('chart-ratios');
+              return;
+            } else {
+              document.getElementById('ratios-msg').textContent = '';
+            }
+
+            // YoY for actuals (annualized)
+            const yoyActual = revs.map((v,i)=> i ? ((v/revs[i-1]) - 1) : null);
+            const lastYear = Number(years[years.length-1]);
+
+            // Average recent 3 YoY growth
+            const recentG = yoyActual.filter(v => v !== null).slice(-3);
+            const avgG = recentG.length ? recentG.reduce((a,b)=>a+b,0) / recentG.length : 0;
+
+            // Forecast sequence using avgG
+            const xF = []; const yF = [];
+            let prev = revs[revs.length-1];
+            for (let i = 1; i <= forecastYearsSel; i++) {
+              const nextYear = (lastYear + i).toString();
+              prev = prev * (1 + avgG);
+              xF.push(nextYear);
+              yF.push(prev);
+            }
+
+            const yoyForecast = yF.map((v,i)=> i ? (v / yF[i-1] - 1) : avgG);
+
+            // Display values in billions on chart, but show exact number in hover
+            const revsB = revs.map(v => v / 1e9);
+            const yFB = yF.map(v => v / 1e9);
+
+            series = [
+              {
+                x: years,
+                y: revsB,
+                type: 'scatter', mode: 'lines', name: 'Actual',
+                line: { width: 3, color: '#60a5fa' }, fill: 'tozeroy',
+                fillcolor: 'rgba(96,165,250,0.20)',
+                hovertemplate: '%{x}<br>Billions: %{y:.3f}B<br>Exact: %{customdata:$,.0f}<br>YoY: %{hoverdata:.1%}<br><extra>Actual</extra>',
+                customdata: revs,
+                hoverdata: yoyActual
+              },
+              {
+                x: xF,
+                y: yFB,
+                type: 'scatter', mode: 'lines+markers', name: 'Forecast',
+                line: { width: 3, color: '#93c5fd', dash: 'dot' }, fill: 'tozeroy',
+                fillcolor: 'rgba(147,197,253,0.16)',
+                marker: { size: 5, color: '#93c5fd' },
+                hovertemplate: '%{x}<br>Billions: %{y:.3f}B<br>Exact: %{customdata:$,.0f}<br>YoY: %{hoverdata:.1%}<br><extra>Forecast</extra>',
+                customdata: yF,
+                hoverdata: yoyForecast
+              }
+            ];
+
+            layout.yaxis.title = 'Revenue ($B)';
+            layout.hovermode = 'x unified';
+            layout.plot_bgcolor = '#f8fafc';
+            layout.xaxis.gridcolor = '#e5e7eb';
+            layout.yaxis.gridcolor = '#e5e7eb';
+            layout.shapes = [{
+              type: 'line', x0: String(lastYear), x1: String(lastYear), y0: 0, y1: Math.max(...revsB, ...yFB),
+              line: { color: '#94a3b8', width: 2, dash: 'dot' }
+            }];
+            layout.annotations = [
+              { x: String(lastYear), y: revs[revs.length-1], xanchor: 'left', yanchor: 'bottom',
+                text: 'Last Actual', showarrow: false, font: {color: '#475569', size: 12} },
+              { x: xF[xF.length-1], y: yF[yF.length-1], xanchor: 'right', yanchor: 'top',
+                text: 'Forecast End', showarrow: false, font: {color: '#475569', size: 12} },
+            ];
+            layout.transition = {duration: 500, easing: 'cubic-in-out'};
+          }
+          document.getElementById('forecast-controls').classList.remove('hidden');
+        } else {
+          document.getElementById('forecast-controls').classList.add('hidden');
+        }
+
+        Plotly.react('chart-ratios', series, layout, { responsive: true, displayModeBar: false });
+      }
+
+      // Ratios selector buttons
+      document.getElementById('ratios-selector').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-view]');
+        if (!btn) return;
+        selectedRatiosView = btn.getAttribute('data-view');
+        // toggle active styles
+        for (const b of e.currentTarget.querySelectorAll('button[data-view]')) {
+          if (b === btn) {
+            b.classList.add('bg-blue-600','text-white');
+            b.classList.remove('bg-gray-100','text-gray-700');
+          } else {
+            b.classList.remove('bg-blue-600','text-white');
+            b.classList.add('bg-gray-100','text-gray-700');
+          }
+        }
+        // forecast controls visibility managed inside drawRatiosChart
+        drawRatiosChart();
+      });
+
+      document.getElementById('forecast-years').addEventListener('change', (e) => {
+        forecastYearsSel = Number(e.target.value) || 2;
+        if (selectedRatiosView === 'forecast') drawRatiosChart();
+      });
+
+      // Annual mode removed; forecasting always uses annual-only (10-K) data
+
+      // === Entrance animations and counters ===
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('show');
+          }
+        });
+      }, { threshold: 0.15 });
+      document.querySelectorAll('[data-animate]').forEach(el => io.observe(el));
+
+      function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+      function animateCounter(el, target, formatFn, duration = 800) {
+        if (!el) return;
+        if (target === null || target === undefined || Number.isNaN(target)) { el.textContent = '—'; return; }
+        const start = performance.now();
+        const from = 0;
+        function step(ts) {
+          const t = Math.min(1, (ts - start) / duration);
+          const eased = easeOutCubic(t);
+          const val = from + (target - from) * eased;
+          el.textContent = typeof formatFn === 'function' ? formatFn(val) : String(val);
+          if (t < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      }
+      document.getElementById('apply-date').addEventListener('click', () => {
+        const s = document.getElementById('start-date').value;
+        const e = document.getElementById('end-date').value;
+        filterState.startDate = s ? new Date(s) : null;
+        filterState.endDate = e ? new Date(e) : null;
+        const val = document.getElementById('value-col').value;
+        updateKPIs(val);
+        drawCharts(val);
+      });
+      document.getElementById('clear-date').addEventListener('click', () => {
+        document.getElementById('start-date').value = '';
+        document.getElementById('end-date').value = '';
+        filterState.startDate = null;
+        filterState.endDate = null;
+        const val = document.getElementById('value-col').value;
+        updateKPIs(val);
+        drawCharts(val);
+      });
+
+      // === Model Forecasts (ARIMA/SARIMA/Prophet) ===
+      const MODEL_METRICS = ['revenues','net_income','operating_income','gross_profit','total_assets','total_equity','free_cash_flow','net_profit_margin','return_on_equity','debt_to_equity','current_ratio','risk_score'];
+      let forecastResults = null;
+
+      function extractSymbolFromPath(p, displayName) {
+        // Try path patterns first: extracted_data_10K_msft.csv or extracted_data_10Q_msft.csv
+        try {
+          const mp = String(p || '').match(/extracted_data_(10[KQ])_([A-Za-z0-9]+)\.csv$/i);
+          if (mp) {
+            return { symbol: (mp[2] || '').toLowerCase(), dtype: mp[1].toUpperCase() };
+          }
+        } catch (e) {}
+        // Fallback to display name like "Apple (AAPL) - 10K"
+        try {
+          const md = String(displayName || '').match(/\(([A-Za-z0-9]+)\)\s*-\s*(10[KQ])/i);
+          if (md) {
+            return { symbol: (md[1] || '').toLowerCase(), dtype: md[2].toUpperCase() };
+          }
+        } catch (e) {}
+        return { symbol: null, dtype: null };
+      }
+
+      async function loadForecastResults() {
+        if (forecastResults) return forecastResults;
+        try {
+          const res = await fetch('reports/forecasts/forecast_results.json', { cache: 'no-store' });
+          if (res.ok) {
+            forecastResults = await res.json();
+          }
+        } catch (e) { forecastResults = null; }
+        return forecastResults;
+      }
+
+      function initForecastMetricOptions() {
+        const sel = document.getElementById('forecast-metric');
+        if (!sel || sel.options.length) return;
+        for (const m of MODEL_METRICS) {
+          const opt = document.createElement('option');
+          opt.textContent = m; opt.value = m;
+          sel.appendChild(opt);
+        }
+        // Default to a widely available metric to ensure plots load
+        sel.value = 'revenues';
+      }
+
+      async function updateModelForecasts() {
+        const company = document.getElementById('company').value;
+        const src = files[company];
+        const { symbol, dtype } = extractSymbolFromPath(src, company);
+        const metric = document.getElementById('forecast-metric').value || 'risk_score';
+        const msgEl = document.getElementById('forecast-msg');
+        if (!symbol) { msgEl.textContent = 'No symbol detected for selected company.'; return; } else { msgEl.textContent = ''; }
+
+        const base = 'reports/forecasts/plots';
+        const keySuffix = dtype ? `_${symbol}_${dtype}` : `_${symbol}`;
+        const arimaCandidates = [
+          `${base}/arima_${metric}${keySuffix}.png`,
+          `${base}/arima_${metric}_${symbol}.png`,
+          `${base}/arima_${metric}.png`
+        ];
+        const sarimaCandidates = [
+          `${base}/sarima_${metric}${keySuffix}.png`,
+          `${base}/sarima_${metric}_${symbol}.png`,
+          `${base}/sarima_${metric}.png`
+        ];
+        const prophetCandidates = [
+          `${base}/prophet_${metric}${keySuffix}.png`,
+          `${base}/prophet_${metric}_${symbol}.png`,
+          `${base}/prophet_${metric}.png`
+        ];
+
+        const arimaImg = document.getElementById('img-arima');
+        const sarimaImg = document.getElementById('img-sarima');
+        const prophetImg = document.getElementById('img-prophet');
+        const arimaNote = document.getElementById('arima-notice');
+        const sarimaNote = document.getElementById('sarima-notice');
+        const prophetNote = document.getElementById('prophet-notice');
+
+        async function setImgCandidates(imgEl, noteEl, paths) {
+          for (const p of paths) {
+            if (await fileExists(p)) { imgEl.src = p; noteEl.classList.add('hidden'); return; }
+          }
+          imgEl.removeAttribute('src'); noteEl.classList.remove('hidden');
+        }
+        await setImgCandidates(arimaImg, arimaNote, arimaCandidates);
+        await setImgCandidates(sarimaImg, sarimaNote, sarimaCandidates);
+        await setImgCandidates(prophetImg, prophetNote, prophetCandidates);
+
+        await loadForecastResults();
+        let arimaMape = '—', sarimaMape = '—', prophetMape = '—';
+        try {
+          const res = forecastResults || {};
+          const key = dtype ? `${symbol}_${dtype}` : symbol;
+          const t = res[key] || {};
+          const m = t[metric] || {};
+          if (m.arima && m.arima.metrics && m.arima.metrics.mape !== undefined) arimaMape = `${Number(m.arima.metrics.mape).toFixed(2)}%`;
+          if (m.sarima && m.sarima.metrics && m.sarima.metrics.mape !== undefined) sarimaMape = `${Number(m.sarima.metrics.mape).toFixed(2)}%`;
+          if (m.prophet && m.prophet.metrics && m.prophet.metrics.mape !== undefined) prophetMape = `${Number(m.prophet.metrics.mape).toFixed(2)}%`;
+        } catch (e) {}
+        document.getElementById('mape-arima').textContent = `MAPE ${arimaMape}`;
+        document.getElementById('mape-sarima').textContent = `MAPE ${sarimaMape}`;
+        document.getElementById('mape-prophet').textContent = `MAPE ${prophetMape}`;
+      }
+
+      document.getElementById('forecast-metric').addEventListener('change', updateModelForecasts);
+      document.getElementById('refresh-forecasts').addEventListener('click', updateModelForecasts);
+
+      // Add Company interactions
+      const addPanel = document.getElementById('add-company-panel');
+      document.getElementById('add-company-btn').addEventListener('click', () => {
+        addPanel.classList.remove('hidden');
+      });
+      document.getElementById('close-add-panel').addEventListener('click', () => {
+        addPanel.classList.add('hidden');
+      });
+      // Removed CSV upload/URL flow; only symbol-based fetch is supported
+
+      // Fetch by symbol from processed data folder
+      document.getElementById('fetch-company').addEventListener('click', async () => {
+        const symbolEl = document.getElementById('new-company-symbol');
+        const nameEl = document.getElementById('new-company-name');
+        const msgEl = document.getElementById('add-company-msg');
+        const loadingEl = document.getElementById('add-company-loading');
+        const progressEl = document.getElementById('add-company-progress');
+        const fetchBtn = document.getElementById('fetch-company');
+        msgEl.textContent = '';
+        const raw = (symbolEl.value || '').trim();
+        if (!raw) { msgEl.textContent = 'Please enter a company symbol (e.g., NVDA).'; return; }
+        const key = raw.toLowerCase();
+        const displayName = (nameEl.value || '').trim() || raw.toUpperCase();
+        try {
+          let result = await tryLoadSymbolExtracted(key);
+          let rowsK = result.K.rows, rowsQ = result.Q.rows;
+          if ((!rowsK || !rowsK.length) && (!rowsQ || !rowsQ.length)) {
+            msgEl.textContent = `No local CSV found for ${displayName}. Running server-side extraction...`;
+            // Show loading UI while server-side extraction is running
+            loadingEl.classList.remove('hidden');
+            progressEl.classList.remove('hidden');
+            fetchBtn.disabled = true;
+            fetchBtn.textContent = 'Fetching…';
+            try {
+              await triggerExtractionAPI(raw.toUpperCase());
+              // Try loading again after extraction
+              result = await tryLoadSymbolExtracted(key);
+              rowsK = result.K.rows; rowsQ = result.Q.rows;
+            } catch (apiErr) {
+              console.error('Extraction API failed', apiErr);
+              const msg = String(apiErr && apiErr.message ? apiErr.message : apiErr || '');
+              if (msg.includes('edgartools is not installed') || msg.includes('API 500')) {
+                msgEl.textContent = `Extraction unavailable for ${displayName} (missing edgartools). Place pre-extracted CSVs (extracted_data_10K_${key}.csv and extracted_data_10Q_${key}.csv) under 'Data Files/Processed Data/' or 'Data Files/Raw Data/Extractred Data/', then click Fetch & Add again.`;
+              } else {
+                msgEl.textContent = `Extraction failed for ${displayName}. Please check the server logs.`;
+              }
+              // Hide loading UI on failure
+              loadingEl.classList.add('hidden');
+              progressEl.classList.add('hidden');
+              fetchBtn.disabled = false;
+              fetchBtn.textContent = 'Fetch & Add';
+              return;
+            }
+            // Hide loading UI after successful extraction
+            loadingEl.classList.add('hidden');
+            progressEl.classList.add('hidden');
+            fetchBtn.disabled = false;
+            fetchBtn.textContent = 'Fetch & Add';
+          }
+          if ((!rowsK || !rowsK.length) && (!rowsQ || !rowsQ.length)) { msgEl.textContent = `No data available for ${displayName} after extraction.`; return; }
+          const nameK = `${displayName} - 10K`, nameQ = `${displayName} - 10Q`;
+          if (rowsK && rowsK.length) customData[nameK] = rowsK;
+          if (rowsQ && rowsQ.length) customData[nameQ] = rowsQ;
+
+          // No combined generation; datasets remain per-source
+
+          const sel = document.getElementById('company');
+          for (const [n, has] of [[nameK, rowsK&&rowsK.length],[nameQ, rowsQ&&rowsQ.length]]) {
+            if (!has) continue;
+            const opt = document.createElement('option');
+            opt.textContent = n; opt.value = n; sel.appendChild(opt);
+          }
+          sel.value = rowsK && rowsK.length ? nameK : nameQ;
+
+          symbolEl.value = '';
+          nameEl.value = '';
+          addPanel.classList.add('hidden');
+          refresh();
+          msgEl.textContent = `Loaded extracted datasets for ${displayName}.`;
+        } catch (err) {
+          console.error(err);
+          msgEl.textContent = `Failed to load data for ${displayName}.`;
+        }
+      });
+
+      // Initial load: fetch companies dynamically, then pick first available and refresh
+      (async () => {
+        await loadCompaniesFromAPI();
+        const sel = document.getElementById('company');
+        let picked = Object.keys(files)[0] || null;
+        if (picked) { sel.value = picked; refresh(); }
+      })();
+    </script>
+  </body>
+  </html>

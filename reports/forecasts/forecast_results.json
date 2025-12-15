@@ -1,0 +1,213 @@
+{
+  "aapl_10K": {
+    "revenues": {
+      "arima": {
+        "model": "ARIMA_FALLBACK",
+        "order": "Moving Average",
+        "converged": true,
+        "test_forecast": [
+          291525250000.0,
+          291525250000.0,
+          291525250000.0,
+          291525250000.0
+        ],
+        "future_forecast": [
+          291525250000.0,
+          291525250000.0,
+          291525250000.0
+        ],
+        "metrics": null
+      }
+    },
+    "net_income": {
+      "arima": {
+        "model": "ARIMA_FALLBACK",
+        "order": "Moving Average",
+        "converged": true,
+        "test_forecast": [
+          66719500000.0,
+          66719500000.0,
+          66719500000.0,
+          66719500000.0
+        ],
+        "future_forecast": [
+          66719500000.0,
+          66719500000.0,
+          66719500000.0
+        ],
+        "metrics": null
+      }
+    },
+    "operating_income": {
+      "arima": {
+        "model": "ARIMA_FALLBACK",
+        "order": "Moving Average",
+        "converged": true,
+        "test_forecast": [
+          77516250000.0,
+          77516250000.0,
+          77516250000.0,
+          77516250000.0
+        ],
+        "future_forecast": [
+          77516250000.0,
+          77516250000.0,
+          77516250000.0
+        ],
+        "metrics": null
+      }
+    },
+    "gross_profit": {
+      "arima": {
+        "model": "ARIMA_FALLBACK",
+        "order": "Moving Average",
+        "converged": true,
+        "test_forecast": [
+          114505750000.0,
+          114505750000.0,
+          114505750000.0,
+          114505750000.0
+        ],
+        "future_forecast": [
+          114505750000.0,
+          114505750000.0,
+          114505750000.0
+        ],
+        "metrics": null
+      }
+    },
+    "total_assets": {
+      "arima": {
+        "model": "ARIMA_FALLBACK",
+        "order": "Moving Average",
+        "converged": true,
+        "test_forecast": [
+          344782750000.0,
+          344782750000.0,
+          344782750000.0,
+          344782750000.0
+        ],
+        "future_forecast": [
+          344782750000.0,
+          344782750000.0,
+          344782750000.0
+        ],
+        "metrics": null
+      }
+    },
+    "total_equity": {
+      "arima": {
+        "model": "ARIMA_FALLBACK",
+        "order": "Moving Average",
+        "converged": true,
+        "test_forecast": [
+          81516000000.0,
+          81516000000.0,
+          81516000000.0,
+          81516000000.0
+        ],
+        "future_forecast": [
+          81516000000.0,
+          81516000000.0,
+          81516000000.0
+        ],
+        "metrics": null
+      }
+    },
+    "free_cash_flow": {
+      "arima": {
+        "model": "ARIMA_FALLBACK",
+        "order": "Moving Average",
+        "converged": true,
+        "test_forecast": [
+          72333750000.0,
+          72333750000.0,
+          72333750000.0,
+          72333750000.0
+        ],
+        "future_forecast": [
+          72333750000.0,
+          72333750000.0,
+          72333750000.0
+        ],
+        "metrics": null
+      }
+    },
+    "net_profit_margin": {
+      "arima": {
+        "model": "ARIMA_FALLBACK",
+        "order": "Moving Average",
+        "converged": true,
+        "test_forecast": [
+          22.611925303584545,
+          22.611925303584545,
+          22.611925303584545,
+          22.611925303584545
+        ],
+        "future_forecast": [
+          22.611925303584545,
+          22.611925303584545,
+          22.611925303584545
+        ],
+        "metrics": null
+      }
+    },
+    "return_on_equity": {
+      "arima": {
+        "model": "ARIMA_FALLBACK",
+        "order": "Moving Average",
+        "converged": true,
+        "test_forecast": [
+          88.64056352081818,
+          88.64056352081818,
+          88.64056352081818,
+          88.64056352081818
+        ],
+        "future_forecast": [
+          88.64056352081818,
+          88.64056352081818,
+          88.64056352081818
+        ],
+        "metrics": null
+      }
+    },
+    "debt_to_equity": {
+      "arima": {
+        "model": "ARIMA_FALLBACK",
+        "order": "Moving Average",
+        "converged": true,
+        "test_forecast": [
+          1.2822129098840378,
+          1.2822129098840378,
+          1.2822129098840378,
+          1.2822129098840378
+        ],
+        "future_forecast": [
+          1.2822129098840378,
+          1.2822129098840378,
+          1.2822129098840378
+        ],
+        "metrics": null
+      }
+    },
+    "current_ratio": {
+      "arima": {
+        "model": "ARIMA_FALLBACK",
+        "order": "Moving Average",
+        "converged": true,
+        "test_forecast": [
+          1.2755314691472568,
+          1.2755314691472568,
+          1.2755314691472568,
+          1.2755314691472568
+        ],
+        "future_forecast": [
+          1.2755314691472568,
+          1.2755314691472568,
+          1.2755314691472568
+        ],
+        "metrics": null
+      }
+    }
+  }
+}
